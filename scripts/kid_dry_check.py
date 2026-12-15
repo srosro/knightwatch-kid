@@ -139,7 +139,7 @@ def _query_kid(text: str) -> list[dict]:
         text = text[:_MAX_QUERY_CHARS]
     proc = subprocess.run(
         [KID_BIN, "find", "--project", KID_PROJECT, "--json",
-         "--limit", str(MAX_MATCHES_PER_BLOCK), text],
+         "--limit", str(MAX_MATCHES_PER_BLOCK), "--", text],
         capture_output=True,
         text=True,
         timeout=KID_TIMEOUT_SECS,
