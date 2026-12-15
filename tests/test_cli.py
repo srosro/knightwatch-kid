@@ -1,7 +1,6 @@
-import importlib.util
 import os
+import runpy
 import subprocess
-import sys
 from pathlib import Path
 from unittest.mock import patch
 from click.testing import CliRunner
@@ -46,16 +45,13 @@ def test_cli_find(tmp_path, fake_embed):
         result = runner.invoke(main, ["find", "parse config", "--project", str(tmp_path)])
         # kid_dry_check's query for an added line that itself starts with "-",
         # run through the CLI at its subprocess boundary.
-        spec = importlib.util.spec_from_file_location("kid_dry_check", SCRIPTS / "kid_dry_check.py")
-        dry_check = importlib.util.module_from_spec(spec)
-        with patch.dict(os.environ, {"KID_PROJECT": str(tmp_path)}), \
-             patch.dict(sys.modules, {"kid_dry_check": dry_check}):
-            spec.loader.exec_module(dry_check)
+        with patch.dict(os.environ, {"KID_PROJECT": str(tmp_path)}):
+            dry_check = runpy.run_path(str(SCRIPTS / "kid_dry_check.py"))
         def kid(argv, **_):
             r = runner.invoke(main, argv[1:])
             return subprocess.CompletedProcess(argv, r.exit_code, r.output, "")
-        with patch.object(dry_check.subprocess, "run", kid):
-            dash_matches = dry_check._query_kid("- parse config")
+        with patch.object(subprocess, "run", kid):
+            dash_matches = dry_check["_query_kid"]("- parse config")
 
     assert result.exit_code == 0
     assert "parse_config" in result.output
