@@ -1,6 +1,12 @@
+import os
+import runpy
+import subprocess
+from pathlib import Path
 from unittest.mock import patch
 from click.testing import CliRunner
 from keepitdry.cli import main
+
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 
 def test_cli_index(tmp_path, fake_embed):
@@ -37,9 +43,19 @@ def test_cli_find(tmp_path, fake_embed):
          patch("keepitdry.searcher.embed_module.embed") as mock_embed:
         mock_embed.side_effect = lambda text: fake_embed(text)
         result = runner.invoke(main, ["find", "parse config", "--project", str(tmp_path)])
+        # kid_dry_check's query for an added line that itself starts with "-",
+        # run through the CLI at its subprocess boundary.
+        with patch.dict(os.environ, {"KID_PROJECT": str(tmp_path)}):
+            dry_check = runpy.run_path(str(SCRIPTS / "kid_dry_check.py"))
+        def kid(argv, **_):
+            r = runner.invoke(main, argv[1:])
+            return subprocess.CompletedProcess(argv, r.exit_code, r.output, "")
+        with patch.object(subprocess, "run", kid):
+            dash_matches = dry_check["_query_kid"]("- parse config")
 
     assert result.exit_code == 0
     assert "parse_config" in result.output
+    assert "parse_config" in [m["element_name"] for m in dash_matches]
 
 
 def test_cli_find_no_index(tmp_path, fake_embed):
