@@ -47,7 +47,10 @@ def test_cli_find(tmp_path, fake_embed):
         # run through the CLI at its subprocess boundary.
         with patch.dict(os.environ, {"KID_PROJECT": str(tmp_path)}):
             dry_check = runpy.run_path(str(SCRIPTS / "kid_dry_check.py"))
-        def kid(argv, **_):
+        # A query on a large index takes about 20s.
+        def kid(argv, timeout, **_):
+            if timeout < 20:
+                raise subprocess.TimeoutExpired(argv, timeout)
             r = runner.invoke(main, argv[1:])
             return subprocess.CompletedProcess(argv, r.exit_code, r.output, "")
         with patch.object(subprocess, "run", kid):

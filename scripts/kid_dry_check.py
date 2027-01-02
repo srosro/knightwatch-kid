@@ -33,7 +33,7 @@ MIN_BLOCK_LINES = 3
 MAX_BLOCKS = 20
 MAX_MATCHES_PER_BLOCK = 5
 SCORE_FLOOR = 0.70
-KID_TIMEOUT_SECS = 15
+KID_TIMEOUT_SECS = 60
 # mxbai-embed-large has a 512-token context. Dense code ≈ 1.7 chars/token.
 # keepitdry's indexer truncates to 900 chars; querying does not — match that.
 _MAX_QUERY_CHARS = 900
